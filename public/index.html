@@ -297,7 +297,7 @@
             document.getElementById('register-form').classList.toggle('hidden');
         }
 
-        function handleAuth(type) {
+        async function handleAuth(type) {
             const name = type === 'register' ? document.getElementById('reg-name').value : 'Usuário';
             const email = type === 'register' ? document.getElementById('reg-email').value : document.getElementById('login-email').value;
             
@@ -306,18 +306,55 @@
                 return;
             }
 
-            currentUser = { name, email, plan: 'basic' };
-            document.getElementById('auth-view').classList.remove('active');
-            document.getElementById('app-container').classList.remove('hidden');
-            updateUI();
-            navigateTo('dashboard');
+            const endpoint = type === 'register' ? '/api/auth/register' : '/api/auth/login';
+            const payload = type === 'register' ? { name, email } : { email };
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    alert(data.error || 'Erro na autenticação');
+                    return;
+                }
+
+                currentUser = data;
+                document.getElementById('auth-view').classList.remove('active');
+                document.getElementById('app-container').classList.remove('hidden');
+                updateUI();
+                await fetchTasks();
+                navigateTo('dashboard');
+            } catch (error) {
+                console.error('Auth error:', error);
+                alert('Ocorreu um erro. Tente novamente.');
+            }
         }
 
         function logout() {
             currentUser = null;
+            state.tasks = [];
             document.getElementById('app-container').classList.add('hidden');
             document.getElementById('auth-view').classList.add('active');
             navigateTo('dashboard');
+        }
+
+        async function fetchTasks() {
+            if (!currentUser) return;
+            try {
+                const response = await fetch(`/api/tasks/${currentUser.id}`);
+                const data = await response.json();
+                if (response.ok) {
+                    state.tasks = data;
+                    renderTasks();
+                }
+            } catch (error) {
+                console.error('Fetch tasks error:', error);
+            }
         }
 
         function navigateTo(viewId) {
@@ -371,26 +408,63 @@
             document.getElementById('task-modal').classList.toggle('flex');
         }
 
-        function saveTask() {
+        async function saveTask() {
             const title = document.getElementById('task-title').value;
             const type = document.getElementById('task-category').value;
-            if (!title) return;
+            if (!title || !currentUser) return;
 
-            state.tasks.unshift({ id: Date.now(), title, type, status: 'pending' });
-            document.getElementById('task-title').value = '';
-            toggleTaskModal();
-            renderTasks();
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: currentUser.id, title, type })
+                });
+
+                if (response.ok) {
+                    document.getElementById('task-title').value = '';
+                    toggleTaskModal();
+                    await fetchTasks();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Erro ao salvar tarefa');
+                }
+            } catch (error) {
+                console.error('Save task error:', error);
+            }
         }
 
-        function removeTask(id) {
-            state.tasks = state.tasks.filter(t => t.id !== id);
-            renderTasks();
+        async function removeTask(id) {
+            try {
+                const response = await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    await fetchTasks();
+                }
+            } catch (error) {
+                console.error('Remove task error:', error);
+            }
         }
 
-        function logEnergy() {
-            const val = document.getElementById('energy-slider').value;
-            alert(`Nível de energia ${val}% registrado! Seus insights serão atualizados.`);
-            navigateTo('dashboard');
+        async function logEnergy() {
+            const level = parseInt(document.getElementById('energy-slider').value, 10);
+            if (!currentUser) return;
+
+            try {
+                const response = await fetch('/api/energy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: currentUser.id, level })
+                });
+
+                if (response.ok) {
+                    alert(`Nível de energia ${level}% registrado! Seus insights serão atualizados.`);
+                    navigateTo('dashboard');
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Erro ao registrar energia');
+                }
+            } catch (error) {
+                console.error('Log energy error:', error);
+            }
         }
 
         function updateUI() {
@@ -412,11 +486,28 @@
             document.getElementById('subscription-modal').classList.remove('flex');
         }
 
-        function upgradePlan() {
-            currentUser.plan = 'pro';
-            updateUI();
-            closeSubscriptionModal();
-            alert('Parabéns! Você agora é Focus Flow Pro. Todas as funções foram desbloqueadas.');
+        async function upgradePlan() {
+            if (!currentUser) return;
+
+            try {
+                const response = await fetch('/api/user/upgrade', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUser.id })
+                });
+
+                if (response.ok) {
+                    currentUser.plan = 'pro';
+                    updateUI();
+                    closeSubscriptionModal();
+                    alert('Parabéns! Você agora é Focus Flow Pro. Todas as funções foram desbloqueadas.');
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Erro ao atualizar o plano');
+                }
+            } catch (error) {
+                console.error('Upgrade plan error:', error);
+            }
         }
 
         // Initialize
