@@ -320,16 +320,19 @@
             navigateTo('dashboard');
         }
 
+        const views = document.querySelectorAll('.view');
+        const navItems = document.querySelectorAll('.nav-item');
+
         function navigateTo(viewId) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            views.forEach(v => v.classList.remove('active'));
             document.getElementById(`view-${viewId}`).classList.add('active');
             
-            document.querySelectorAll('.nav-item').forEach(item => {
+            navItems.forEach(item => {
                 item.classList.remove('text-indigo-600', 'bg-indigo-50');
                 item.classList.add('text-slate-400');
             });
 
-            const activeBtn = Array.from(document.querySelectorAll('.nav-item')).find(btn => btn.getAttribute('onclick').includes(viewId));
+            const activeBtn = Array.from(navItems).find(btn => btn.getAttribute('onclick').includes(viewId));
             if (activeBtn) {
                 activeBtn.classList.add('text-indigo-600', 'bg-indigo-50');
                 activeBtn.classList.remove('text-slate-400');
