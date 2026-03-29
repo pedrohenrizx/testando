@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CustomerFlow Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <script type="text/javascript" src="https://npmcdn.com/parse/dist/parse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .view { display: none; }
+        .view.active { display: block; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-300">
+    <!-- View container for Auth -->
+    <div id="auth-view" class="view active min-h-screen flex flex-col justify-center items-center p-6">
+        <div class="w-full max-w-md bg-white dark:bg-slate-800 rounded-3xl shadow-xl p-8 border border-slate-100 dark:border-slate-700">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-200 dark:shadow-none">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800 dark:text-white">CustomerFlow</h1>
+                <p class="text-slate-500 dark:text-slate-400 text-sm mt-2">Manage your customers efficiently</p>
+            </div>
+
+            <div id="login-form">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Email</label>
+                        <input type="email" id="login-email" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="your@email.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Password</label>
+                        <input type="password" id="login-pass" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="••••••••">
+                    </div>
+                    <button onclick="handleAuth('login')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-blue-100 dark:shadow-none">Sign In</button>
+                </div>
+                <p class="text-center text-sm text-slate-500 dark:text-slate-400 mt-6">Don't have an account? <button onclick="toggleAuthMode()" class="text-blue-600 dark:text-blue-400 font-medium">Create free account</button></p>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Full Name</label>
+                        <input type="text" id="reg-name" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="Your Name">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Email</label>
+                        <input type="email" id="reg-email" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="your@email.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Password</label>
+                        <input type="password" id="reg-pass" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="••••••••">
+                    </div>
+                    <button onclick="handleAuth('register')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 rounded-xl transition-all">Get Started</button>
+                </div>
+                <p class="text-center text-sm text-slate-500 dark:text-slate-400 mt-6">Already have an account? <button onclick="toggleAuthMode()" class="text-blue-600 dark:text-blue-400 font-medium">Sign In</button></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="hidden pb-24 md:pb-0 md:pl-64 min-h-screen">
+        <!-- Sidebar Navigation -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-6 py-3 flex justify-between items-center z-50 md:top-0 md:left-0 md:bottom-0 md:w-64 md:flex-col md:border-t-0 md:border-r md:py-10">
+            <div class="hidden md:block mb-10 w-full px-4 text-center">
+                <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <span class="text-xl font-bold text-slate-800 dark:text-white">CustomerFlow</span>
+            </div>
+
+            <div class="flex md:flex-col w-full justify-around md:justify-start md:gap-4">
+                <button onclick="navigateTo('dashboard')" class="nav-item flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-4 md:py-3 rounded-xl text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 md:w-full transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    <span class="text-[10px] md:text-sm font-semibold uppercase md:capitalize tracking-tighter md:tracking-normal">Dashboard</span>
+                </button>
+                <button onclick="navigateTo('customers')" class="nav-item flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-4 md:py-3 rounded-xl text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700 md:w-full transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <span class="text-[10px] md:text-sm font-semibold uppercase md:capitalize tracking-tighter">Customers</span>
+                </button>
+                <button onclick="navigateTo('tools')" class="nav-item flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-4 md:py-3 rounded-xl text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700 md:w-full transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span class="text-[10px] md:text-sm font-semibold uppercase md:capitalize tracking-tighter">Tools</span>
+                </button>
+                <button onclick="navigateTo('settings')" class="nav-item flex flex-col md:flex-row items-center gap-1 md:gap-3 p-2 md:px-4 md:py-3 rounded-xl text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-700 md:w-full transition-all">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span class="text-[10px] md:text-sm font-semibold uppercase md:capitalize tracking-tighter">Settings</span>
+                </button>
+            </div>
+
+            <div class="hidden md:block w-full px-4 mt-auto space-y-4">
+                <button onclick="toggleDarkMode()" class="w-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs py-2 rounded-lg font-medium transition-all flex justify-center items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    Toggle Theme
+                </button>
+                <div class="bg-blue-600 rounded-2xl p-4 text-white">
+                    <p class="text-xs opacity-80 mb-1">Your Plan</p>
+                    <p id="nav-user-plan" class="font-bold mb-3 uppercase tracking-wide">Basic (Free)</p>
+                    <button onclick="navigateTo('settings')" class="w-full bg-white/20 hover:bg-white/30 text-xs py-2 rounded-lg font-medium transition-all">Upgrade Plan</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="p-6 md:p-10 max-w-6xl mx-auto">
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="view active space-y-8">
+                <header class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Dashboard</h2>
+                        <p class="text-slate-500 dark:text-slate-400">Welcome back, <span id="user-display-name">User</span></p>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="md:hidden w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-full flex items-center justify-center text-slate-800 dark:text-slate-200 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    </button>
+                </header>
+
+                <!-- KPI Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Active Customers</p>
+                        <h3 class="text-3xl font-bold text-slate-800 dark:text-white">1,248</h3>
+                        <p class="text-emerald-500 text-sm font-medium mt-2 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> +12% this month</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Conversion Rate</p>
+                        <h3 class="text-3xl font-bold text-slate-800 dark:text-white">4.8%</h3>
+                        <p class="text-emerald-500 text-sm font-medium mt-2 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> +0.5% this month</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">ARPU</p>
+                        <h3 class="text-3xl font-bold text-slate-800 dark:text-white">$42.50</h3>
+                        <p class="text-red-500 text-sm font-medium mt-2 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg> -2% this month</p>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Retention Rate</p>
+                        <h3 class="text-3xl font-bold text-slate-800 dark:text-white">92%</h3>
+                        <p class="text-emerald-500 text-sm font-medium mt-2 flex items-center"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg> +1% this month</p>
+                    </div>
+                </div>
+
+                <!-- Charts Mockup -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Revenue Forecast</h3>
+                        <div class="h-48 flex items-end justify-between gap-2">
+                            <div class="w-full bg-blue-100 dark:bg-blue-900/50 rounded-t-lg h-[40%]"></div>
+                            <div class="w-full bg-blue-200 dark:bg-blue-800/50 rounded-t-lg h-[50%]"></div>
+                            <div class="w-full bg-blue-300 dark:bg-blue-700/50 rounded-t-lg h-[45%]"></div>
+                            <div class="w-full bg-blue-400 dark:bg-blue-600/50 rounded-t-lg h-[60%]"></div>
+                            <div class="w-full bg-blue-500 dark:bg-blue-500/80 rounded-t-lg h-[75%]"></div>
+                            <div class="w-full bg-blue-600 dark:bg-blue-500 rounded-t-lg h-[90%] relative">
+                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-blue-600 dark:text-blue-400">Proj</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between mt-2 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">
+                            <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-4">Customer Satisfaction (NPS)</h3>
+                        <div class="flex items-center justify-center h-48">
+                            <div class="relative w-40 h-40 rounded-full border-[16px] border-emerald-400 border-r-slate-100 dark:border-r-slate-700 border-b-emerald-400 border-l-emerald-400 flex items-center justify-center">
+                                <div class="text-center">
+                                    <span class="text-3xl font-bold text-slate-800 dark:text-white">72</span>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-widest mt-1">Excellent</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools View -->
+            <div id="view-tools" class="view space-y-8">
+                <header>
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Workspace & Tools</h2>
+                    <p class="text-slate-500 dark:text-slate-400">Collaboration, Reports, and Gamification</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Exportable Reports -->
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-white">Custom Reports</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Export PDF or CSV</p>
+                            </div>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">Generate tailor-made stakeholder reports summarizing ARPU, NPS, and conversion rates.</p>
+                        <button class="w-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-white font-medium py-2 rounded-xl transition-all">Generate Report</button>
+                    </div>
+
+                    <!-- Team Collaboration -->
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-white">Team Workspace</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Shared insights & notes</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 mb-4">
+                            <div class="flex items-center justify-between text-sm bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-100 dark:border-slate-600">
+                                <span class="text-slate-600 dark:text-slate-300">Call "Acme Corp" on Monday</span>
+                                <span class="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded text-xs">@pedro</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg border border-slate-100 dark:border-slate-600">
+                                <span class="text-slate-600 dark:text-slate-300">Review new churn rates</span>
+                                <span class="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400 px-2 py-0.5 rounded text-xs">@team</span>
+                            </div>
+                        </div>
+                        <button class="w-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-white font-medium py-2 rounded-xl transition-all">Add Note / Task</button>
+                    </div>
+
+                    <!-- Internal Gamification -->
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700 md:col-span-2">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 rounded-xl flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-white">Engagement Leaderboard</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Earn points for improving KPIs</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="flex items-center justify-between bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 p-3 rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold text-amber-500">1</span>
+                                    <span class="font-medium text-slate-800 dark:text-slate-200">Sarah M.</span>
+                                </div>
+                                <span class="font-bold text-amber-600 dark:text-amber-500">2,450 pts</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600 p-3 rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold text-slate-400">2</span>
+                                    <span class="font-medium text-slate-800 dark:text-slate-200">David K.</span>
+                                </div>
+                                <span class="font-bold text-slate-600 dark:text-slate-400">1,920 pts</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600 p-3 rounded-xl">
+                                <div class="flex items-center gap-3">
+                                    <span class="font-bold text-amber-700 dark:text-amber-800">3</span>
+                                    <span class="font-medium text-slate-800 dark:text-slate-200">You</span>
+                                </div>
+                                <span class="font-bold text-slate-600 dark:text-slate-400">1,680 pts</span>
+                            </div>
+                        </div>
+                        <p class="text-center text-xs text-slate-500 dark:text-slate-400 mt-4">+150 pts awarded today for increasing Retention Rate!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customers View -->
+            <div id="view-customers" class="view space-y-8">
+                <header>
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Customers</h2>
+                    <p class="text-slate-500 dark:text-slate-400">Manage and segment your user base.</p>
+                </header>
+
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-sm border border-slate-100 dark:border-slate-700">
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+                        <input type="text" placeholder="Search customers..." class="w-full md:w-64 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                        <select class="w-full md:w-auto px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option>All Segments</option>
+                            <option>New (Last 30 days)</option>
+                            <option>Recurring</option>
+                            <option>At Risk</option>
+                        </select>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-100 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4 font-semibold">Customer</th>
+                                    <th class="py-3 px-4 font-semibold">Status</th>
+                                    <th class="py-3 px-4 font-semibold">LTV</th>
+                                    <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                                    <td class="py-4 px-4">
+                                        <div class="font-medium text-slate-800 dark:text-slate-200">Acme Corp</div>
+                                        <div class="text-xs text-slate-400 dark:text-slate-500">contact@acme.com</div>
+                                    </td>
+                                    <td class="py-4 px-4"><span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400 px-2 py-1 rounded-lg text-xs font-bold uppercase">Recurring</span></td>
+                                    <td class="py-4 px-4 text-slate-600 dark:text-slate-300 font-medium">$1,250</td>
+                                    <td class="py-4 px-4 text-right"><button class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">View</button></td>
+                                </tr>
+                                <tr class="border-b border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                                    <td class="py-4 px-4">
+                                        <div class="font-medium text-slate-800 dark:text-slate-200">Global Tech</div>
+                                        <div class="text-xs text-slate-400 dark:text-slate-500">info@globaltech.io</div>
+                                    </td>
+                                    <td class="py-4 px-4"><span class="bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-400 px-2 py-1 rounded-lg text-xs font-bold uppercase">At Risk</span></td>
+                                    <td class="py-4 px-4 text-slate-600 dark:text-slate-300 font-medium">$850</td>
+                                    <td class="py-4 px-4 text-right"><button class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">View</button></td>
+                                </tr>
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                                    <td class="py-4 px-4">
+                                        <div class="font-medium text-slate-800 dark:text-slate-200">Stark Industries</div>
+                                        <div class="text-xs text-slate-400 dark:text-slate-500">procurement@stark.com</div>
+                                    </td>
+                                    <td class="py-4 px-4"><span class="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400 px-2 py-1 rounded-lg text-xs font-bold uppercase">New</span></td>
+                                    <td class="py-4 px-4 text-slate-600 dark:text-slate-300 font-medium">$420</td>
+                                    <td class="py-4 px-4 text-right"><button class="text-blue-600 dark:text-blue-400 hover:underline text-sm font-medium">View</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings View -->
+            <div id="view-settings" class="view space-y-8">
+                <header>
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-white">Settings & Subscription</h2>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-sm border border-slate-100 dark:border-slate-700">
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-6">Profile Information</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Name</label>
+                                <input type="text" id="settings-name" disabled class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Email</label>
+                                <input type="email" id="settings-email" disabled class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 outline-none">
+                            </div>
+                            <div class="pt-4">
+                                <button onclick="logout()" class="w-full bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 font-semibold py-3 rounded-xl transition-all">Sign Out</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-sm border border-blue-100 dark:border-blue-900/50 relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-blue-50 dark:bg-blue-900/20 rounded-bl-full -z-10"></div>
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-2 text-xl">Pro Plan</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mb-6">Unlock advanced reports, unlimited downloads, and priority support.</p>
+
+                        <div class="text-4xl font-bold text-slate-800 mb-6">R$ 5,00<span class="text-sm font-normal text-slate-500">/month</span></div>
+
+                        <ul class="space-y-3 mb-8 text-sm text-slate-600">
+                            <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Full access to advanced reports</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Unlimited monthly downloads</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Priority Support</li>
+                        </ul>
+
+                        <button id="upgrade-btn" onclick="startStripeCheckout()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all">Upgrade to Pro</button>
+                        <div id="pro-active-msg" class="hidden text-center">
+                            <p class="text-emerald-600 font-bold bg-emerald-50 py-4 rounded-xl border border-emerald-100 mb-4">You are on the Pro Plan!</p>
+                            <div class="text-sm text-slate-600">
+                                <p class="font-bold mb-2">Priority Support:</p>
+                                <p>Email: <a href="mailto:pedrohenri.craftmourazx@gmail.com" class="text-blue-600 hover:underline">pedrohenri.craftmourazx@gmail.com</a></p>
+                                <p>WhatsApp: <a href="https://wa.me/5522992685896" class="text-blue-600 hover:underline">+55 22 99268-5896</a></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Initialization Scripts -->
+    <script>
+        // Parse Initialization
+        Parse.initialize("p68D3etiuOnWFmgQDI7k8xKSwQ1fi4yAwzTUtEMZ", "hYm7c9sIgXQuVJIcp3MYD2tbz6I23RigEz0QY2Fm");
+        Parse.serverURL = "https://parseapi.back4app.com/";
+
+        let currentUser = null;
+
+        // Check for active session on load
+        async function checkSession() {
+            currentUser = Parse.User.current();
+            if (currentUser) {
+                // Fetch the latest data to ensure plan is up to date
+                try {
+                    await currentUser.fetch();
+                } catch(e) {
+                    console.error("Failed to fetch user data", e);
+                }
+                showApp();
+            } else {
+                showAuth();
+            }
+        }
+
+        function showApp() {
+            document.getElementById('auth-view').classList.remove('active');
+            document.getElementById('app-container').classList.remove('hidden');
+
+            const plan = currentUser.get('plan') || 'basic';
+            document.getElementById('nav-user-plan').textContent = plan === 'pro' ? 'Pro (Active)' : 'Basic (Free)';
+
+            const userName = currentUser.get('fullName') || currentUser.get('username') || 'User';
+            document.getElementById('user-display-name').textContent = userName;
+
+            document.getElementById('settings-name').value = userName;
+            document.getElementById('settings-email').value = currentUser.get('email') || '';
+
+            if (plan === 'pro') {
+                document.getElementById('upgrade-btn').classList.add('hidden');
+                document.getElementById('pro-active-msg').classList.remove('hidden');
+            } else {
+                document.getElementById('upgrade-btn').classList.remove('hidden');
+                document.getElementById('pro-active-msg').classList.add('hidden');
+            }
+
+            navigateTo('dashboard');
+        }
+
+        function startStripeCheckout() {
+            if (!currentUser) return;
+            const checkoutUrl = new URL('https://buy.stripe.com/9B63cufXmcRTbpxc1t0co00');
+            checkoutUrl.searchParams.set('client_reference_id', currentUser.id);
+            window.location.href = checkoutUrl.toString();
+        }
+
+        function showAuth() {
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('auth-view').classList.add('active');
+        }
+
+        // Authentication logic
+        async function handleAuth(mode) {
+            try {
+                if (mode === 'login') {
+                    const email = document.getElementById('login-email').value;
+                    const pass = document.getElementById('login-pass').value;
+                    if (!email || !pass) return alert('Please enter email and password.');
+
+                    await Parse.User.logIn(email, pass);
+                } else {
+                    const name = document.getElementById('reg-name').value;
+                    const email = document.getElementById('reg-email').value;
+                    const pass = document.getElementById('reg-pass').value;
+
+                    if (!name || !email || !pass) return alert('Please fill out all fields.');
+
+                    const user = new Parse.User();
+                    user.set('username', email); // Use email as username
+                    user.set('email', email);
+                    user.set('password', pass);
+                    user.set('fullName', name);
+                    user.set('plan', 'basic');
+
+                    await user.signUp();
+                }
+
+                checkSession();
+            } catch (error) {
+                alert(`Error: ${error.message}`);
+                console.error(error);
+            }
+        }
+
+        async function logout() {
+            await Parse.User.logOut();
+            currentUser = null;
+            showAuth();
+        }
+
+        // Core navigation logic
+        function toggleAuthMode() {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('register-form').classList.toggle('hidden');
+        }
+
+        function navigateTo(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(`view-${viewId}`).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('text-blue-600', 'bg-blue-50');
+                item.classList.add('text-slate-400');
+            });
+
+            const activeBtn = Array.from(document.querySelectorAll('.nav-item')).find(btn => btn.getAttribute('onclick').includes(viewId));
+            if (activeBtn) {
+                activeBtn.classList.add('text-blue-600', 'bg-blue-50');
+                activeBtn.classList.remove('text-slate-400');
+            }
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        // Apply saved theme or system preference on load
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // Initialize
+        checkSession();
+    </script>
+</body>
+</html>
