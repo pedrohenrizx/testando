@@ -86,6 +86,11 @@ app.post('/webhook', express.raw({type: 'application/json'}), async (req, res) =
 // Serve static files from the 'public' directory
 app.use(express.static(path.join(__dirname, 'public')));
 
+// SPA fallback: serve index.html for all other routes
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
 // Start the server
 app.listen(port, () => {
     console.log(`Server listening on port ${port}`);
