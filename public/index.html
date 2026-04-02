@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard App</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.2/dist/full.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .view { display: none; }
+        .view.active { display: block; }
+    </style>
+</head>
+<body class="bg-base-200 min-h-screen">
+
+    <!-- Auth View -->
+    <div id="auth-view" class="view active flex items-center justify-center min-h-screen">
+        <div class="card w-96 bg-base-100 shadow-xl">
+            <div class="card-body">
+                <h2 class="card-title justify-center text-2xl font-bold mb-4" id="auth-title">Login</h2>
+
+                <div class="form-control w-full">
+                    <label class="label"><span class="label-text">Username</span></label>
+                    <input type="text" id="auth-username" placeholder="Seu username" class="input input-bordered w-full" />
+                </div>
+
+                <div class="form-control w-full mt-4">
+                    <label class="label"><span class="label-text">Password</span></label>
+                    <input type="password" id="auth-password" placeholder="••••••••" class="input input-bordered w-full" />
+                </div>
+
+                <div class="text-red-500 text-sm mt-2 hidden" id="auth-error"></div>
+
+                <div class="card-actions justify-center mt-6">
+                    <button class="btn btn-primary w-full" onclick="submitAuth()">Entrar</button>
+                </div>
+
+                <div class="text-center mt-4">
+                    <p class="text-sm" id="auth-toggle-text">Não tem uma conta? <a href="#" class="link link-primary" onclick="toggleAuthMode()">Registre-se</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="view min-h-screen">
+        <div class="navbar bg-base-100 shadow-sm px-8">
+            <div class="flex-1">
+                <a class="btn btn-ghost normal-case text-xl">Dashboard Analytics</a>
+            </div>
+            <div class="flex-none gap-2">
+                <span class="mr-4" id="welcome-text">Olá, Usuário</span>
+                <button class="btn btn-sm btn-outline btn-error" onclick="logout()">Sair</button>
+            </div>
+        </div>
+
+        <div class="p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Activity Report Card -->
+                <div class="card bg-base-100 shadow-xl">
+                    <div class="card-body">
+                        <h2 class="card-title">Relatório de Atividades</h2>
+                        <div class="stats stats-vertical shadow mt-4">
+                            <div class="stat">
+                                <div class="stat-title">Acessos</div>
+                                <div class="stat-value" id="stat-access-count">0</div>
+                                <div class="stat-desc">Número total de logins</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-title">Tempo na Sessão</div>
+                                <div class="stat-value text-lg" id="stat-time-spent">0m 0s</div>
+                                <div class="stat-desc">Tempo desde o último login</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Card -->
+                <div class="card bg-base-100 shadow-xl md:col-span-2">
+                    <div class="card-body">
+                        <h2 class="card-title">Gráfico de Vendas</h2>
+                        <div class="w-full h-64 mt-4">
+                            <canvas id="salesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Card -->
+                <div class="card bg-base-100 shadow-xl md:col-span-3 lg:col-span-3">
+                    <div class="card-body">
+                        <h2 class="card-title">Dados de Vendas</h2>
+                        <div class="overflow-x-auto mt-4">
+                            <table class="table w-full">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Data</th>
+                                        <th>Valor (R$)</th>
+                                        <th>Quantidade</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sales-table-body">
+                                    <!-- Table rows will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isLoginMode = true;
+        let chartInstance = null;
+        let activityInterval = null;
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? 'Login' : 'Registro';
+            document.querySelector('#auth-view button').innerText = isLoginMode ? 'Entrar' : 'Registrar';
+            document.getElementById('auth-toggle-text').innerHTML = isLoginMode
+                ? 'Não tem uma conta? <a href="#" class="link link-primary" onclick="toggleAuthMode()">Registre-se</a>'
+                : 'Já tem uma conta? <a href="#" class="link link-primary" onclick="toggleAuthMode()">Faça login</a>';
+            document.getElementById('auth-error').classList.add('hidden');
+        }
+
+        async function submitAuth() {
+            const username = document.getElementById('auth-username').value;
+            const password = document.getElementById('auth-password').value;
+            const errorDiv = document.getElementById('auth-error');
+
+            if (!username || !password) {
+                errorDiv.innerText = 'Preencha todos os campos.';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            const endpoint = isLoginMode ? '/api/login' : '/api/register';
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    errorDiv.classList.add('hidden');
+                    document.getElementById('auth-username').value = '';
+                    document.getElementById('auth-password').value = '';
+                    checkAuth();
+                } else {
+                    errorDiv.innerText = data.error || 'Ocorreu um erro.';
+                    errorDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                errorDiv.innerText = 'Erro de conexão.';
+                errorDiv.classList.remove('hidden');
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            if (activityInterval) clearInterval(activityInterval);
+            showView('auth-view');
+        }
+
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/me');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('welcome-text').innerText = `Olá, ${data.username}`;
+                    showView('dashboard-view');
+                    loadDashboardData();
+                } else {
+                    showView('auth-view');
+                }
+            } catch (err) {
+                showView('auth-view');
+            }
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+        }
+
+        async function loadDashboardData() {
+            loadSalesData();
+            loadActivityData();
+            if (activityInterval) clearInterval(activityInterval);
+            activityInterval = setInterval(loadActivityData, 10000); // Update every 10s
+        }
+
+        async function loadActivityData() {
+            try {
+                const res = await fetch('/api/user-activity');
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('stat-access-count').innerText = data.accessCount;
+                    document.getElementById('stat-time-spent').innerText = data.timeSpent;
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function loadSalesData() {
+            try {
+                const res = await fetch('/api/sales');
+                if (res.ok) {
+                    const sales = await res.json();
+                    renderTable(sales);
+                    renderChart(sales);
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function renderTable(sales) {
+            const tbody = document.getElementById('sales-table-body');
+            tbody.innerHTML = sales.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${s.data}</td>
+                    <td>R$ ${s.valor.toFixed(2)}</td>
+                    <td>${s.quantidade}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderChart(sales) {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sales.map(s => s.data),
+                    datasets: [{
+                        label: 'Valor de Vendas (R$)',
+                        data: sales.map(s => s.valor),
+                        backgroundColor: 'rgba(79, 70, 229, 0.5)',
+                        borderColor: 'rgb(79, 70, 229)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // Initialize
+        checkAuth();
+    </script>
+</body>
+</html>
