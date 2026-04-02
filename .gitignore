@@ -1,3 +1,8 @@
 node_modules/
 database.sqlite
 server.log
+sessions.sqlite
+
+.env
+cookies.txt
+server.log
