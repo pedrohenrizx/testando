@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Bem-vindo ao InvestSim{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto text-center py-16 px-4 sm:px-6 lg:px-8">
+    <h1 class="text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white sm:text-5xl md:text-6xl mb-6">
+        <span class="block">Simule seu futuro financeiro</span>
+        <span class="block text-indigo-600 dark:text-indigo-400">com precisão e clareza.</span>
+    </h1>
+    <p class="mt-3 max-w-md mx-auto text-base text-gray-500 dark:text-gray-400 sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
+        Descubra o poder dos juros compostos. Calcule rendimentos futuros com base em valores iniciais, aportes mensais e taxas de juros.
+        Tudo 100% gratuito e focado em ajudar você a tomar as melhores decisões.
+    </p>
+    <div class="mt-10 max-w-md mx-auto sm:flex sm:justify-center md:mt-12">
+        <div class="rounded-md shadow">
+            <a href="{{ url_for('register') }}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 md:py-4 md:text-lg md:px-10 transition">
+                Começar agora
+            </a>
+        </div>
+        <div class="mt-3 rounded-md shadow sm:mt-0 sm:ml-3">
+            <a href="{{ url_for('login') }}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-indigo-600 bg-white hover:bg-gray-50 dark:bg-gray-800 dark:text-indigo-400 dark:hover:bg-gray-700 md:py-4 md:text-lg md:px-10 transition">
+                Já tenho conta
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

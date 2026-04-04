@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Simulador - InvestSim{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-1 bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700">
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6 border-b pb-2 border-gray-200 dark:border-gray-700">Dados da Simulação</h2>
+
+        <form id="simulator-form" class="space-y-4">
+            <div>
+                <label for="initialValue" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Valor Inicial (R$)</label>
+                <input type="number" id="initialValue" step="0.01" min="0" value="1000" required class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:text-white sm:text-sm transition">
+            </div>
+
+            <div>
+                <label for="monthlyContribution" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Aporte Mensal (R$)</label>
+                <input type="number" id="monthlyContribution" step="0.01" min="0" value="200" required class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:text-white sm:text-sm transition">
+            </div>
+
+            <div>
+                <label for="interestRate" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Taxa de Juros Anual (%)</label>
+                <input type="number" id="interestRate" step="0.01" min="0.01" value="10" required class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:text-white sm:text-sm transition">
+            </div>
+
+            <div>
+                <label for="period" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Prazo (Meses)</label>
+                <input type="number" id="period" step="1" min="1" value="120" required class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 dark:text-white sm:text-sm transition">
+            </div>
+
+            <div class="pt-4">
+                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition">
+                    Calcular Rendimentos
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-6 border border-gray-100 dark:border-gray-700 hidden" id="results-container">
+            <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6 border-b pb-2 border-gray-200 dark:border-gray-700 flex justify-between items-center">
+                <span>Resultados</span>
+                <button id="export-btn" class="text-xs bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 py-1 px-3 rounded transition">
+                    Exportar Relatório (PNG)
+                </button>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-semibold uppercase tracking-wider mb-1">Valor Total Investido</p>
+                    <p class="text-2xl font-bold text-gray-900 dark:text-white" id="res-invested">R$ 0,00</p>
+                </div>
+                <div class="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
+                    <p class="text-xs text-indigo-500 dark:text-indigo-400 font-semibold uppercase tracking-wider mb-1">Total em Juros</p>
+                    <p class="text-2xl font-bold text-indigo-700 dark:text-indigo-300" id="res-interest">R$ 0,00</p>
+                </div>
+                <div class="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg border border-green-100 dark:border-green-800">
+                    <p class="text-xs text-green-600 dark:text-green-400 font-semibold uppercase tracking-wider mb-1">Montante Final</p>
+                    <p class="text-3xl font-bold text-green-700 dark:text-green-400" id="res-total">R$ 0,00</p>
+                </div>
+            </div>
+
+            <div class="w-full h-80 relative" id="chart-container">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </div>
+
+        <div id="empty-state" class="bg-white dark:bg-gray-800 rounded-xl shadow-md p-12 text-center border border-gray-100 dark:border-gray-700 flex flex-col items-center justify-center h-full min-h-[400px]">
+            <svg class="w-16 h-16 text-gray-300 dark:text-gray-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white">Nenhuma simulação realizada</h3>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Preencha os dados ao lado e clique em "Calcular Rendimentos" para visualizar seu futuro.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
